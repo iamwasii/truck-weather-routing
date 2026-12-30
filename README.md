@@ -1,5 +1,7 @@
 # Weather-aware truck routing
 
+**Live app:** https://truck-weather-routing-umber-five.vercel.app
+
 Helps a truck driver choose the safest of three routes, given the weather they
 will meet along each one, their load weight and the travel time.
 
