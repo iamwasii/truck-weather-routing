@@ -193,3 +193,9 @@ def test_health(client):
     started = time.time()
     assert client.get("/api/health").json() == {"status": "ok"}
     assert time.time() - started < 1
+
+
+def test_place_searches_can_be_cached_but_errors_and_plans_cannot(client):
+    assert "s-maxage" in client.get("/api/places?q=denver")["Cache-Control"]
+    assert "Cache-Control" not in client.get("/api/places?q=d")
+    assert "Cache-Control" not in plan(client)

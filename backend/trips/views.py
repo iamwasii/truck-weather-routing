@@ -57,7 +57,9 @@ class PlacesView(APIView):
         params = PlacesRequest(data=request.query_params)
         params.is_valid(raise_exception=True)
         places = maps_provider().suggest(params.validated_data["q"])
-        return Response([asdict(place) for place in places])
+        # A CDN in front of the app can answer repeats, which saves search quota.
+        headers = {"Cache-Control": "public, max-age=3600, s-maxage=86400"}
+        return Response([asdict(place) for place in places], headers=headers)
 
 
 class PlanView(APIView):

@@ -40,8 +40,15 @@ map and every visitor can read it, so it is kept apart from the routing key.
 
 **Tests:** `cd backend && pytest`, and `cd frontend && npm test`.
 
-**Production:** fill in `.env` and run `make deploy`. One container serves the
-API and the built frontend on `127.0.0.1:8240`, ready to sit behind a web server that adds HTTPS.
+**Deploy to Vercel:** import the repository and set `DJANGO_SECRET_KEY`,
+`TOMTOM_API_KEY`, `TOMTOM_MAP_KEY` and `ALLOWED_HOSTS=.vercel.app`. `vercel.json`
+sends `/api` to Django and everything else to the built frontend. The forecast cache
+and visitor limits are kept in memory, so each running copy has its own; a busy site
+would move them to Redis.
+
+**Deploy with Docker:** fill in `.env` and run `make deploy`. One container serves the
+API and the built frontend on `127.0.0.1:8240`, ready to sit behind a web server that
+adds HTTPS.
 
 ## How it decides
 
