@@ -55,7 +55,13 @@ export function App() {
           <>
             <Recommendation plan={plan} />
             <RouteList plan={plan} selectedId={routeId} hour={hour} onSelect={selectRoute} />
-            <CheckpointTable route={route} focused={focused} onFocus={setFocused} />
+            <CheckpointTable
+              route={route}
+              intervalMiles={planning.variables.intervalMiles}
+              weatherEveryMiles={plan.weather_every_miles}
+              focused={focused}
+              onFocus={setFocused}
+            />
           </>
         )}
       </main>

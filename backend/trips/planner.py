@@ -4,11 +4,12 @@ from dataclasses import dataclass
 
 from .domain.checkpoints import (
     AssessedCheckpoint,
+    Checkpoint,
     RiskSummary,
     place_checkpoints,
     summarize,
 )
-from .domain.corridor import checkpoint_grid_step, corridor_grid, corridor_width, snap
+from .domain.corridor import corridor_grid, corridor_width, looked_up, lookup_stride, snap
 from .domain.forecast import HOUR, CellForecast, ForecastGap
 from .domain.geo import Point, distance_miles
 from .domain.ranking import Candidate, Recommendation, recommend
@@ -22,9 +23,9 @@ from .route_options import find_route_options
 FORECAST_HOURS = 48
 
 # Open-Meteo counts every location as a call and allows 600 a minute. These keep
-# the largest trip well inside that, and leave room for a second one.
-MAX_CHECKPOINT_CELLS = 250
-MAX_HEATMAP_CELLS = 120
+# the largest trip inside that. A typical one uses about half.
+MAX_CHECKPOINT_CELLS = 330
+MAX_HEATMAP_CELLS = 160
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,12 @@ class PlannedRoute:
 
 @dataclass(frozen=True)
 class Heatmap:
-    """Forecast on a regular grid: one row of `frames` for each hour from departure."""
+    """Forecast around the routes: one row of `frames` for each hour from departure.
+
+    The points are a regular grid, `step` degrees apart, plus every place looked
+    up for a checkpoint. The second group costs nothing extra and keeps the map
+    in agreement with the checkpoints.
+    """
 
     step: float
     width_miles: float
@@ -49,6 +55,7 @@ class Heatmap:
 class TripPlan:
     departure: float
     load_lb: float
+    weather_every_miles: float  # More than the checkpoint interval on very long trips
     routes: list[PlannedRoute]
     recommendation: Recommendation
     heatmap: Heatmap
@@ -69,23 +76,26 @@ def plan_trip(
         raise TripError("destination", "No road connects these two places.")
 
     checkpoints = [place_checkpoints(route, interval_miles, departure) for route in routes]
-    step = checkpoint_grid_step(
-        (c.point for group in checkpoints for c in group), MAX_CHECKPOINT_CELLS
+    stride = lookup_stride(
+        [[c.point for c in group] for group in checkpoints], MAX_CHECKPOINT_CELLS
     )
     width = corridor_width(routes)
     grid, grid_step = corridor_grid(routes, width, MAX_HEATMAP_CELLS)
 
-    cells = {snap(c.point, step) for group in checkpoints for c in group} | set(grid)
+    checkpoint_cells = {
+        snap(group[i].point) for group in checkpoints for i in looked_up(len(group), stride)
+    }
+    cells = sorted(checkpoint_cells | set(grid))
     end = departure + max(FORECAST_HOURS * HOUR, *(route.seconds for route in routes))
     forecasts = fetch_forecasts(cells, departure, end)
 
     try:
         planned = [
-            _assess_route(str(number), route, group, step, forecasts, load_lb)
+            _assess_route(str(number), route, group, stride, forecasts, load_lb)
             for number, (route, group) in enumerate(zip(routes, checkpoints, strict=True), start=1)
         ]
         frames = [
-            [forecasts[cell].at(departure + hour * HOUR) for cell in grid]
+            [forecasts[cell].at(departure + hour * HOUR) for cell in cells]
             for hour in range(FORECAST_HOURS + 1)
         ]
     except ForecastGap as error:
@@ -96,26 +106,35 @@ def plan_trip(
     return TripPlan(
         departure=departure,
         load_lb=load_lb,
+        weather_every_miles=interval_miles * stride,
         routes=planned,
         recommendation=recommend(
             [Candidate(id=p.id, seconds=p.route.seconds, risk=p.risk) for p in planned]
         ),
-        heatmap=Heatmap(step=grid_step, width_miles=width, points=grid, frames=frames),
+        heatmap=Heatmap(step=grid_step, width_miles=width, points=cells, frames=frames),
     )
 
 
 def _assess_route(
     route_id: str,
     route: Route,
-    checkpoints: list,
-    step: float,
+    checkpoints: list[Checkpoint],
+    stride: int,
     forecasts: dict[Point, CellForecast],
     load_lb: float,
 ) -> PlannedRoute:
     assessed = []
-    for checkpoint in checkpoints:
-        forecast = forecasts[snap(checkpoint.point, step)]
+    for index, checkpoint in enumerate(checkpoints):
+        # The looked-up checkpoints either side. Both are this one if it was looked up.
+        before = index if index == len(checkpoints) - 1 else index - index % stride
+        after = index if before == index else min(before + stride, len(checkpoints) - 1)
+        start, end = checkpoints[before], checkpoints[after]
+        forecast, next_forecast = forecasts[snap(start.point)], forecasts[snap(end.point)]
         conditions = forecast.at(checkpoint.eta)
+        if after != before:
+            share = (checkpoint.mile - start.mile) / (end.mile - start.mile)
+            conditions = conditions.blend(next_forecast.at(checkpoint.eta), share)
+            forecast = forecast if share < 0.5 else next_forecast
         assessed.append(
             AssessedCheckpoint(
                 checkpoint=checkpoint,

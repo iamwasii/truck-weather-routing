@@ -8,7 +8,7 @@ through 60 mph wind because it has "0 Severe miles". So No Travel comes first
 here: such a route ranks below every other and is never recommended.
 
 Routes are compared on the rounded numbers shown to the driver (whole miles,
-risk to one decimal, whole minutes). A difference too small to display is a tie
+risk to two decimals, whole minutes). A difference too small to display is a tie
 and falls through to the next criterion, which is what lets travel time decide
 between routes of practically equal risk.
 """
@@ -33,7 +33,7 @@ class Candidate:
 
     @property
     def average_risk(self) -> float:
-        return round(self.risk.average, 1)
+        return round(self.risk.average, 2)
 
     @property
     def minutes(self) -> int:

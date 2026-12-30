@@ -1,22 +1,24 @@
-"""Grid cells for weather lookups.
+"""Where to ask for the weather.
 
-Checkpoints and the heatmap both snap to a grid, so places close together share
-one forecast. When a trip would need more cells than the weather service's
-per-minute allowance permits, the grid gets coarser instead of the request
-failing.
+Places snap to a fine grid, so checkpoints close together share one forecast.
+The weather service limits how many places can be asked about each minute. When
+a trip has more checkpoints than that allows, every second (or third, ...) one is
+looked up and those between are blended from their neighbours on the road. The
+heatmap's own grid gets coarser instead.
 """
 
 import math
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
+from itertools import count
 
 from .geo import MILES_PER_DEGREE_LAT, Point, distance_miles
 from .route import Route
 
 FINEST_STEP = 0.1  # Degrees, about 7 miles
-STEP_GROWTH = 1.25
+STEP_GROWTH = 1.1
 
 
-def snap(point: Point, step: float) -> Point:
+def snap(point: Point, step: float = FINEST_STEP) -> Point:
     return Point(round(round(point.lat / step) * step, 3), round(round(point.lng / step) * step, 3))
 
 
@@ -27,15 +29,24 @@ def _steps() -> Iterator[float]:
         step *= STEP_GROWTH
 
 
-def checkpoint_grid_step(points: Iterable[Point], max_cells: int) -> float:
-    """The finest grid that covers all points with at most `max_cells` cells."""
-    points = list(points)
-    return next(step for step in _steps() if len({snap(p, step) for p in points}) <= max_cells)
+def looked_up(total: int, stride: int) -> list[int]:
+    """Indices of the checkpoints whose own forecast is fetched, always with both ends."""
+    return sorted({*range(0, total, stride), total - 1})
+
+
+def lookup_stride(paths: list[list[Point]], max_cells: int) -> int:
+    """The smallest stride that needs at most `max_cells` forecasts for all routes."""
+    longest = max(len(path) for path in paths)
+    for stride in count(1):
+        cells = {snap(path[i]) for path in paths for i in looked_up(len(path), stride)}
+        if len(cells) <= max_cells or stride >= longest:
+            return stride
+    raise AssertionError("unreachable: the stride grows without limit")
 
 
 def corridor_width(routes: list[Route]) -> float:
     """Miles shown on each side of the routes: wider for longer trips."""
-    return min(70.0, max(15.0, min(route.miles for route in routes) * 0.07))
+    return min(40.0, max(15.0, min(route.miles for route in routes) * 0.07))
 
 
 def corridor_grid(routes: list[Route], width: float, max_cells: int) -> tuple[list[Point], float]:

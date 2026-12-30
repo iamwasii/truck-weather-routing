@@ -16,7 +16,7 @@ export type HeatLayer = "risk" | Condition;
 
 const MAX_PIXELS_PER_SIDE = 300; // The GPU smooths it up to screen size
 const REACH = 1.9; // Grid steps within which a forecast point influences a pixel
-const SPREAD = 0.6; // Grid steps; higher is smoother
+const CORE = 0.15; // Grid steps; higher is smoother, lower follows each point more closely
 const FADE_FROM = 0.55; // Share of the corridor's width where it starts to fade out
 
 const mercatorY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
@@ -84,7 +84,9 @@ export class HeatField {
           const dLng = (lngs[node]! - lng) / step;
           const squared = dLat * dLat + dLng * dLng;
           if (squared > REACH * REACH) continue;
-          const weight = Math.exp(-squared / (2 * SPREAD * SPREAD));
+          // Falls to zero at REACH, and is steep near a point so that the map
+          // shows a checkpoint's own forecast where the checkpoint is.
+          const weight = (1 - Math.sqrt(squared) / REACH) ** 2 / (squared + CORE * CORE);
           nodes.push(node);
           weights.push(weight);
           total += weight;
@@ -140,7 +142,7 @@ export class HeatField {
       const end = starts[i + 1]!;
       let value = 0;
       for (; k < end; k++) value += values[nodes[k]!]! * weights[k]!;
-      const position = riskPosition(value, limits);
+      const position = riskPosition(value, limits, condition);
       if (position > positions[i]!) positions[i] = position;
     }
   }

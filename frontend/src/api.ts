@@ -48,7 +48,7 @@ export interface Recommendation {
   decided_by: Criterion | null;
 }
 
-/** Forecast on a regular grid. Each layer is indexed [hour from departure][point]. */
+/** Forecast on a regular grid plus the checkpoints' places. Each layer is indexed [hour from departure][point]. */
 export interface Heatmap {
   step: number;
   width_miles: number;
@@ -62,6 +62,8 @@ export interface Plan {
   departure: number;
   load_lb: number;
   limits: Record<Condition, Limits>;
+  /** Miles between forecasts. More than the chosen interval on very long trips. */
+  weather_every_miles: number;
   routes: Route[];
   recommendation: Recommendation;
   heatmap: Heatmap;

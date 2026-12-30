@@ -65,8 +65,9 @@ Severe miles, High miles, average risk, travel time.
 | Question | Decision |
 | --- | --- |
 | The ranking doesn't mention No Travel. Followed literally, 60 mph wind wins with "0 Severe miles". | No Travel miles are compared first, and a route with any is never recommended. If every route has some, the app advises against leaving. |
-| Average risk almost never ties exactly, so travel time would never count. | Routes are compared on the rounded numbers shown to the driver. A difference too small to show is a tie. |
+| Average risk almost never ties exactly, so travel time would never count. | Routes are compared on the rounded numbers shown to the driver. Average risk has two decimals. A difference too small to show is a tie. |
 | Bands touch or leave gaps (0.25 in/hr, 34.5 mph). | A level starts at its lower bound, so 0.25 is High and 34.5 is Moderate. Exactly 1.00 in/hr of rain is Severe, since No Travel is "more than 1.00". |
+| Rounding could show 34.6 mph as "35" beside a Moderate rating. | Readings are always rounded down. |
 | Sustained wind or gusts? | Sustained wind sets the level. Gusts are shown beside it. |
 | Where does the slider start? | At departure, labelled with the actual time. |
 
@@ -92,7 +93,9 @@ frontend/src/
 **Three routes.** Google often returns fewer than three. The rest are found by
 routing through a city that makes a natural detour, or for short trips a point
 beside the direct line. A detour is kept only if it takes at most 1.5 times as
-long as the fastest route and at least 15% of it is on different roads.
+long as the fastest route, at least 15% of it is on different roads, and it
+doesn't drive up a side road and back. Where water or mountains leave nothing that
+different, the most different route available is used, down to 4%.
 
 **Arrival times** follow each road segment's own speed, including traffic, with
 no segment faster than 65 mph because routing APIs return car times.
@@ -102,12 +105,15 @@ timestamp, so an arrival at 2:20 uses the 3:00 row. Wind is a reading at the
 hour and is interpolated. A missing value is an error, never calm weather.
 
 **Weather requests.** Open-Meteo counts every location as a call and allows 600
-a minute. Checkpoints and the heatmap snap to a grid that gets coarser on long
-trips, which caps a plan at 370 locations, and forecasts are cached for 30 minutes.
+a minute, so a plan is capped at 490 locations and forecasts are cached for 30
+minutes. When a very long trip has more checkpoints than fit, every second or
+third one is looked up, those between are blended from both sides, and the app
+says so. A second very long trip within a minute may be asked to wait.
 
 **Heatmap.** A standard heatmap layer colours by how many points are nearby,
 which says nothing about wind speed. This one blends the forecast between grid
-points and then rates it. All 49 hours arrive with the plan and the blending
+points and then rates it. The checkpoints' own forecasts are part of that grid, so the
+map and the checkpoints agree. All 49 hours arrive with the plan and the blending
 weights are computed once, so moving the slider takes a few milliseconds per
 frame and no requests.
 

@@ -42,8 +42,8 @@ def test_then_shortest_travel_time():
 def test_risk_differences_too_small_to_show_leave_it_to_travel_time():
     result = recommend(
         [
-            candidate("quicker", hours=8, average=0.32),
-            candidate("longer", hours=11, average=0.29),
+            candidate("quicker", hours=8, average=0.302),
+            candidate("longer", hours=11, average=0.298),
         ]
     )
     assert (result.recommended, result.decided_by) == ("quicker", "minutes")

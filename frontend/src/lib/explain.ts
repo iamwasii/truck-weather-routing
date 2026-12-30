@@ -43,6 +43,7 @@ function costInTime(best: Route, runnerUp: Route, routes: Route[]): string[] {
   return [`It takes ${extra} longer than route ${fastest.id}.`];
 }
 
+/** Compares only the top two: a third route may beat both on this number but lose on a worse one. */
 function decidingReason(
   best: Route,
   other: Route,
@@ -52,11 +53,11 @@ function decidingReason(
     case "no_travel_miles":
       return `It avoids the No Travel weather that route ${other.id} runs into for ${formatMiles(other.miles_by_level.no_travel)}.`;
     case "severe_miles":
-      return `It has the fewest Severe miles: ${best.miles_by_level.severe}, against ${other.miles_by_level.severe} on route ${other.id}.`;
+      return `It has fewer Severe miles than route ${other.id}: ${best.miles_by_level.severe} against ${other.miles_by_level.severe}.`;
     case "high_miles":
-      return `It has the fewest High miles: ${best.miles_by_level.high}, against ${other.miles_by_level.high} on route ${other.id}.`;
+      return `It has fewer High miles than route ${other.id}: ${best.miles_by_level.high} against ${other.miles_by_level.high}.`;
     case "average_risk":
-      return `It has the lowest average risk: ${best.average_risk.toFixed(1)}, against ${other.average_risk.toFixed(1)} on route ${other.id}.`;
+      return `It has a lower average risk than route ${other.id}: ${best.average_risk.toFixed(2)} against ${other.average_risk.toFixed(2)}.`;
     case "minutes":
       return `Weather risk is the same as on route ${other.id}, and it's ${formatDuration(other.minutes - best.minutes)} faster.`;
     case null:

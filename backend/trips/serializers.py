@@ -1,5 +1,6 @@
 """Request validation and the JSON shape of a plan (mirrored in frontend/src/api.ts)."""
 
+import math
 from datetime import datetime
 from typing import Any, ClassVar
 
@@ -48,6 +49,15 @@ class PlacesRequest(serializers.Serializer):
     session = serializers.UUIDField()
 
 
+def shown(value: float, digits: int) -> float:
+    """Rounds down, so a reading just under a limit never displays as the limit.
+
+    34.6 mph is Moderate. Shown as 35 it would look like a High that was missed.
+    """
+    scale = 10**digits
+    return math.floor(value * scale + 1e-6) / scale
+
+
 def plan_to_json(plan: TripPlan) -> dict[str, Any]:
     return {
         "departure": round(plan.departure),
@@ -58,6 +68,7 @@ def plan_to_json(plan: TripPlan) -> dict[str, Any]:
             "rain": RAIN_LIMITS_IN_HR,
             "snow": SNOW_LIMITS_IN_HR,
         },
+        "weather_every_miles": plan.weather_every_miles,
         "routes": [_route_to_json(planned) for planned in plan.routes],
         "recommendation": {
             "route_id": plan.recommendation.recommended,
@@ -94,10 +105,10 @@ def _checkpoint_to_json(item: AssessedCheckpoint) -> dict[str, Any]:
         "lng": round(checkpoint.point.lng, 5),
         "eta": round(checkpoint.eta),
         "timezone": item.timezone,
-        "wind_mph": round(conditions.wind_mph, 1),
-        "gust_mph": round(conditions.gust_mph, 1),
-        "rain_in_hr": round(conditions.rain_in_hr, 3),
-        "snow_in_hr": round(conditions.snow_in_hr, 2),
+        "wind_mph": shown(conditions.wind_mph, 1),
+        "gust_mph": shown(conditions.gust_mph, 1),
+        "rain_in_hr": shown(conditions.rain_in_hr, 3),
+        "snow_in_hr": shown(conditions.snow_in_hr, 2),
         "level": risk.level.key,
         "causes": risk.causes,
         "raised_by_load": risk.raised_by_load,
@@ -109,7 +120,7 @@ def _heatmap_to_json(heatmap: Heatmap) -> dict[str, Any]:
         "step": heatmap.step,
         "width_miles": round(heatmap.width_miles, 1),
         "points": heatmap.points,
-        "wind": [[round(c.wind_mph) for c in frame] for frame in heatmap.frames],
-        "rain": [[round(c.rain_in_hr, 2) for c in frame] for frame in heatmap.frames],
-        "snow": [[round(c.snow_in_hr, 2) for c in frame] for frame in heatmap.frames],
+        "wind": [[shown(c.wind_mph, 1) for c in frame] for frame in heatmap.frames],
+        "rain": [[shown(c.rain_in_hr, 3) for c in frame] for frame in heatmap.frames],
+        "snow": [[shown(c.snow_in_hr, 2) for c in frame] for frame in heatmap.frames],
     }

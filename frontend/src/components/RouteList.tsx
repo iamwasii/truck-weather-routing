@@ -49,7 +49,7 @@ export function RouteList({ plan, selectedId, hour, onSelect }: Props) {
                 <RiskBadge level={level} /> {formatMiles(route.miles_by_level[level])}
               </span>
             ))}
-            <span className={styles.average}>average risk {route.average_risk.toFixed(1)} of 4</span>
+            <span className={styles.average}>average risk {route.average_risk.toFixed(2)} of 4</span>
           </span>
         </label>
       ))}

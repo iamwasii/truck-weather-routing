@@ -243,16 +243,14 @@ function roadLayers(
       ...CHECKPOINT_STYLE,
       id: "other-checkpoints",
       data: others.flatMap((item) => item.route.checkpoints),
-      getRadius: 3.5,
-      getLineWidth: 1,
+      ...checkpointSize(selected.route, 3.5, 1),
     }),
     ...(showArrivals ? [arrivalLabels(selected.route)] : []),
     new ScatterplotLayer<Checkpoint>({
       ...CHECKPOINT_STYLE,
       id: "checkpoints",
       data: selected.route.checkpoints,
-      getRadius: 6.5,
-      getLineWidth: 2,
+      ...checkpointSize(selected.route, 6.5, 2),
       pickable: true,
       autoHighlight: true,
       highlightColor: [...INK, 255],
@@ -266,10 +264,27 @@ const CHECKPOINT_STYLE = {
   getPosition: ({ lng, lat }: Checkpoint): LngLat => [lng, lat],
   getFillColor: ({ level }: Checkpoint) => LEVEL_COLORS[level],
   getLineColor: WHITE,
-  radiusUnits: "pixels",
-  lineWidthUnits: "pixels",
   stroked: true,
 } as const;
+
+const METERS_PER_MILE = 1609.344;
+
+/**
+ * Sized on the ground, up to a limit in pixels. Zoomed out on a long trip, dots
+ * of a fixed size would merge into a band that hides the risk colours.
+ */
+function checkpointSize({ checkpoints }: Route, maxRadius: number, maxOutline: number) {
+  const spacing = (checkpoints[1]!.mile - checkpoints[0]!.mile) * METERS_PER_MILE;
+  return {
+    radiusUnits: "meters",
+    getRadius: spacing * 0.3,
+    radiusMinPixels: 2,
+    radiusMaxPixels: maxRadius,
+    lineWidthUnits: "meters",
+    getLineWidth: spacing * 0.09,
+    lineWidthMaxPixels: maxOutline,
+  } as const;
+}
 
 /** Lines coloured by risk, on a wider casing that also takes the clicks. */
 function lineLayers(

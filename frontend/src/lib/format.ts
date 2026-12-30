@@ -18,5 +18,11 @@ export function formatTime(unixSeconds: number, timeZone: string, withZone = tru
     .replace(",", "");
 }
 
+/** Rounds down, so a reading just under a risk limit never displays as the limit. */
+export function formatReading(value: number, digits: number): string {
+  const scale = 10 ** digits;
+  return (Math.floor(value * scale + 1e-6) / scale).toFixed(digits);
+}
+
 export const formatNumber = (value: number) => value.toLocaleString("en-US");
 export const formatMiles = (miles: number) => `${formatNumber(Math.round(miles))} mi`;

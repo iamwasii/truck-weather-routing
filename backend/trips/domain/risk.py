@@ -36,6 +36,19 @@ class Conditions:
     rain_in_hr: float
     snow_in_hr: float
 
+    def blend(self, other: Conditions, share: float) -> Conditions:
+        """Conditions `share` of the way from here (0) to `other` (1)."""
+
+        def mix(a: float, b: float) -> float:
+            return a + (b - a) * share
+
+        return Conditions(
+            wind_mph=mix(self.wind_mph, other.wind_mph),
+            gust_mph=mix(self.gust_mph, other.gust_mph),
+            rain_in_hr=mix(self.rain_in_hr, other.rain_in_hr),
+            snow_in_hr=mix(self.snow_in_hr, other.snow_in_hr),
+        )
+
 
 @dataclass(frozen=True)
 class RiskAssessment:

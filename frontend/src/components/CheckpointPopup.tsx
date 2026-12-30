@@ -1,5 +1,5 @@
 import type { Checkpoint } from "../api";
-import { formatNumber, formatTime } from "../lib/format";
+import { formatNumber, formatReading, formatTime } from "../lib/format";
 import styles from "./CheckpointPopup.module.css";
 import { RiskBadge } from "./RiskBadge";
 
@@ -17,12 +17,12 @@ export function CheckpointPopup({ checkpoint, loadLb }: { checkpoint: Checkpoint
       <dl>
         <dt>Wind</dt>
         <dd>
-          {Math.round(checkpoint.wind_mph)} mph, gusts {Math.round(checkpoint.gust_mph)}
+          {formatReading(checkpoint.wind_mph, 0)} mph, gusts {formatReading(checkpoint.gust_mph, 0)}
         </dd>
         <dt>Rain</dt>
-        <dd>{checkpoint.rain_in_hr.toFixed(2)} in/hr</dd>
+        <dd>{formatReading(checkpoint.rain_in_hr, 2)} in/hr</dd>
         <dt>Snow</dt>
-        <dd>{checkpoint.snow_in_hr.toFixed(2)} in/hr</dd>
+        <dd>{formatReading(checkpoint.snow_in_hr, 2)} in/hr</dd>
       </dl>
     </div>
   );

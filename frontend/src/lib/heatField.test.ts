@@ -76,6 +76,18 @@ describe("HeatField", () => {
     expect(row).not.toContainEqual(LEVEL_COLORS.high);
   });
 
+  it("shows a checkpoint's own forecast even between calm grid points", () => {
+    const map = heatmap(() => 5);
+    map.points.push([40, -99.75]);
+    for (const frame of map.wind) frame.push(50);
+    for (const frame of [...map.rain, ...map.snow]) frame.push(0);
+    const field = new HeatField(map, ROUTE, LIMITS);
+    const [west, , east] = field.bounds;
+    const x = (-99.75 - west) / (east - west);
+    const color = pixel(field, field.render("wind", 0), x, 0.5).slice(0, 3);
+    expect(color).not.toEqual(LEVEL_COLORS.low);
+  });
+
   it("takes the worst condition for overall risk", () => {
     const field = new HeatField(heatmap(() => 5, 0.7), ROUTE, LIMITS);
     const color = (layer: "risk" | "wind") =>

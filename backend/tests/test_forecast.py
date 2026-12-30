@@ -4,7 +4,7 @@ import respx
 from django.core.cache import cache
 
 from tests.helpers import make_forecast, make_route
-from trips.domain.corridor import checkpoint_grid_step, corridor_grid, snap
+from trips.domain.corridor import corridor_grid, looked_up, lookup_stride
 from trips.domain.forecast import HOUR, ForecastGap
 from trips.domain.geo import Point, distance_to_path
 from trips.errors import UpstreamError
@@ -90,12 +90,16 @@ def test_brief_outages_are_retried():
     assert fetch_forecasts([Point(40, -100)], 0, HOUR)
 
 
-def test_checkpoint_grid_gets_coarser_only_when_needed():
-    points = [Point(40, -100 + i * 0.1) for i in range(100)]
-    assert checkpoint_grid_step(points, max_cells=100) == 0.1
-    coarse = checkpoint_grid_step(points, max_cells=40)
-    assert coarse > 0.1
-    assert len({snap(p, coarse) for p in points}) <= 40
+def test_long_trips_look_up_every_other_checkpoint_and_both_ends():
+    path = [Point(40, -100 + i / 5) for i in range(50)]
+    assert lookup_stride([path], max_cells=50) == 1
+    assert lookup_stride([path], max_cells=30) == 2
+    assert looked_up(total=8, stride=3) == [0, 3, 6, 7]
+
+
+def test_routes_sharing_a_road_share_its_forecasts():
+    path = [Point(40, -100 + i / 5) for i in range(50)]
+    assert lookup_stride([path, path, path], max_cells=50) == 1
 
 
 def test_corridor_grid_follows_the_route_within_budget():

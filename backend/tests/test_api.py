@@ -104,7 +104,27 @@ def test_heatmap_has_a_frame_for_every_hour_from_0_to_48(client):
     for layer in ("wind", "rain", "snow"):
         assert len(heatmap[layer]) == 49
         assert all(len(frame) == len(heatmap["points"]) for frame in heatmap[layer])
-    assert len(heatmap["points"]) <= planner.MAX_HEATMAP_CELLS
+    assert len(heatmap["points"]) <= planner.MAX_HEATMAP_CELLS + planner.MAX_CHECKPOINT_CELLS
+
+
+def test_checkpoints_between_forecasts_are_blended_by_distance(client, weather, monkeypatch):
+    weather.rule = staticmethod(lambda cell: {"wind_mph": round(-cell.lng, 1) / 4})
+    every_one = plan(client).json()
+    assert every_one["weather_every_miles"] == 50
+    monkeypatch.setattr(planner, "MAX_CHECKPOINT_CELLS", 30)
+    sparse = plan(client).json()
+    assert sparse["weather_every_miles"] > 50
+    for exact, blended in zip(every_one["routes"], sparse["routes"]):
+        assert len(exact["checkpoints"]) == len(blended["checkpoints"])
+        for a, b in zip(exact["checkpoints"], blended["checkpoints"]):
+            assert a["wind_mph"] == pytest.approx(b["wind_mph"], abs=0.2)
+
+
+def test_readings_are_never_shown_rounded_up_to_a_limit(client, weather):
+    weather.rule = staticmethod(lambda cell: {"wind_mph": 34.97, "rain_in": 0.2499})
+    checkpoint = plan(client).json()["routes"][0]["checkpoints"][0]
+    assert checkpoint["level"] == "moderate"
+    assert (checkpoint["wind_mph"], checkpoint["rain_in_hr"]) == (34.9, 0.249)
 
 
 def test_departure_is_local_to_the_origin(client):
