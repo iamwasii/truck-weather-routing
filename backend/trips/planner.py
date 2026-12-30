@@ -71,7 +71,7 @@ def plan_trip(
 ) -> TripPlan:
     if distance_miles(origin, destination) < 1:
         raise TripError("destination", "Choose a destination that isn't the origin.")
-    routes = find_route_options(provider, origin, destination, departure)
+    routes = find_route_options(provider, origin, destination, departure, load_lb)
     if not routes:
         raise TripError("destination", "No road connects these two places.")
 

@@ -9,8 +9,8 @@ from itertools import accumulate, pairwise
 
 from .geo import MILES_PER_DEGREE_LAT, Point, decode_polyline, distance_miles
 
-# Routing APIs return car travel times. Heavy trucks are commonly governed to
-# about this speed, so no step may be driven faster.
+# Heavy trucks are commonly governed to about this speed, so no step may be
+# driven faster, whatever the router says.
 TRUCK_MAX_MPH = 65
 
 # A route that drives more than this much road twice has gone somewhere and back.
@@ -32,16 +32,16 @@ class Route:
     steps: tuple[Step, ...]
 
     @classmethod
-    def for_truck(cls, name: str, polyline: str, car_steps: list[Step]) -> Route:
-        """Build a route from a car router's steps, holding each to truck speed."""
-        steps = tuple(
+    def for_truck(cls, name: str, polyline: str, steps: list[Step]) -> Route:
+        """Build a route from a router's steps, holding each to truck speed."""
+        driven = tuple(
             Step(step.miles, max(step.seconds, step.miles / TRUCK_MAX_MPH * 3600))
-            for step in car_steps
+            for step in steps
             if step.miles > 0
         )
-        if not steps:
+        if not driven:
             raise ValueError("A route needs at least one step with a distance")
-        return cls(name, polyline, steps)
+        return cls(name, polyline, driven)
 
     @cached_property
     def miles(self) -> float:

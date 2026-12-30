@@ -14,7 +14,7 @@ def bent_route(lat: float, miles: float = 1000, mph: float = 60):
 
 
 def find(provider):
-    return find_route_options(provider, ORIGIN, DESTINATION, departure=0)
+    return find_route_options(provider, ORIGIN, DESTINATION, departure=0, load_lb=0)
 
 
 def test_uses_the_providers_routes_when_there_are_three():
@@ -32,7 +32,7 @@ def test_fills_up_to_three_with_detours():
 
 
 def test_rejects_detours_that_are_too_slow():
-    maps = FakeMaps([bent_route(41)], via=lambda p: bent_route(p.lat, miles=1000, mph=35))
+    maps = FakeMaps([bent_route(41)], via=lambda p: bent_route(p.lat, miles=1000, mph=25))
     assert len(find(maps)) == 1
     assert 0 < len(maps.via_calls) <= MAX_DETOUR_REQUESTS
 
@@ -62,7 +62,7 @@ def test_routes_come_back_fastest_first():
 def test_short_trips_use_side_detours():
     chicago, milwaukee = Point(41.8781, -87.6298), Point(43.0389, -87.9065)
     maps = FakeMaps([make_route([chicago, milwaukee], miles=92)])
-    find_route_options(maps, chicago, milwaukee, departure=0)
+    find_route_options(maps, chicago, milwaukee, departure=0, load_lb=0)
     west, east = maps.via_calls[:2]
     assert west.lng != pytest.approx(east.lng, abs=0.1)
     assert all(42 < p.lat < 43 for p in maps.via_calls)
@@ -120,3 +120,9 @@ def test_a_slightly_different_route_is_used_when_nothing_better_exists():
     routes = find(maps)
     assert len(routes) == 2
     assert 0.04 <= distinct_share(routes[1], routes[0]) < 0.15
+
+
+def test_a_slower_route_is_used_when_nothing_better_exists():
+    maps = FakeMaps([bent_route(41), bent_route(37, mph=33), bent_route(43, mph=25)])
+    assert [r.name for r in find(maps)] == ["41", "37"]  # 1.8 times as long, but not 2.4
+    assert maps.via_calls  # Only after looking for something faster

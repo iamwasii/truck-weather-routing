@@ -1,7 +1,8 @@
 """Keyless provider for development: OSRM's demo server and Open-Meteo place search.
 
-Runs the whole app without a Google key. The OSRM demo server is not meant for
-production traffic, and settings refuse this provider outside debug mode.
+Runs the whole app without a key, on car routes that ignore the load. The OSRM
+demo server is not meant for production traffic, and settings refuse this
+provider outside debug mode.
 """
 
 from collections import defaultdict
@@ -19,7 +20,7 @@ COUNTRIES = {"US", "CA", "MX"}
 
 
 class OpenDataMaps:
-    def suggest(self, query: str, session: str) -> list[PlaceSuggestion]:
+    def suggest(self, query: str) -> list[PlaceSuggestion]:
         # This search matches place names only, not "Denver, CO".
         params = {"name": query.split(",")[0], "count": 20}
         data = request_json("place search", "GET", GEOCODING_URL, params=params)
@@ -33,20 +34,13 @@ class OpenDataMaps:
             for r in matches[:5]
         ]
 
-    def locate(self, place_id: str, session: str) -> Point:
-        try:
-            lat, lng = map(float, place_id.split(","))
-        except ValueError as error:
-            raise LookupError(place_id) from error
-        if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-            raise LookupError(place_id)
-        return Point(lat, lng)
-
-    def routes(self, origin: Point, destination: Point, departure: float) -> list[Route]:
+    def routes(
+        self, origin: Point, destination: Point, departure: float, load_lb: float
+    ) -> list[Route]:
         return self._compute([origin, destination], alternatives="3")
 
     def route_via(
-        self, origin: Point, via: Point, destination: Point, departure: float
+        self, origin: Point, via: Point, destination: Point, departure: float, load_lb: float
     ) -> Route | None:
         routes = self._compute([origin, via, destination], alternatives="false")
         return routes[0] if routes else None
@@ -63,7 +57,7 @@ def _parse_route(data: dict[str, Any]) -> Route:
     return Route.for_truck(
         name=_name(steps),
         polyline=data["geometry"],
-        car_steps=[Step(s["distance"] / METERS_PER_MILE, s["duration"]) for s in steps],
+        steps=[Step(s["distance"] / METERS_PER_MILE, s["duration"]) for s in steps],
     )
 
 

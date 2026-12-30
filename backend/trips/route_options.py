@@ -18,12 +18,13 @@ from .hubs import HUBS
 from .providers.base import MapsProvider
 
 ROUTE_COUNT = 3
-MAX_DETOUR_REQUESTS = 9
+MAX_DETOUR_REQUESTS = 6
 PARALLEL_REQUESTS = 3
 
 MAX_TIME_RATIO = 1.5  # Against the fastest route
 MIN_DISTINCT_SHARE = 0.15  # Share of a route's miles that no other option uses
-MIN_SPARE_SHARE = 0.04  # Enough when there would otherwise be fewer than three
+# When that leaves fewer than three: first a more similar route, then a slower one.
+RELAXED_LIMITS = ((MAX_TIME_RATIO, 0.04), (2.0, MIN_DISTINCT_SHARE))
 SAME_ROAD_MILES = 2.0
 
 MAX_HUB_DETOUR_RATIO = 1.3  # Straight-line distance through the hub against direct
@@ -31,12 +32,13 @@ SIDE_OFFSETS = (0.12, -0.12, 0.22, -0.22, 0.17, -0.17, 0.32, -0.32, 0.42)
 
 
 def find_route_options(
-    provider: MapsProvider, origin: Point, destination: Point, departure: float
+    provider: MapsProvider, origin: Point, destination: Point, departure: float, load_lb: float
 ) -> list[Route]:
     """Up to three routes, fastest first. Empty when no road connects the places."""
-    offered = provider.routes(origin, destination, departure)
+    offered = provider.routes(origin, destination, departure, load_lb)
     if not offered:
         return []
+    offered = [route for route in offered if not route.turn_back_start()] or offered
     options: list[Route] = []
     for route in offered:
         if len(options) < ROUTE_COUNT and (not options or _is_worthwhile(route, options)):
@@ -49,7 +51,7 @@ def find_route_options(
             if len(options) == ROUTE_COUNT:
                 break
             found = pool.map(
-                lambda via: _detour(provider, origin, via, destination, departure), batch
+                lambda via: _detour(provider, origin, via, destination, departure, load_lb), batch
             )
             for route in found:
                 if not route:
@@ -58,17 +60,21 @@ def find_route_options(
                     options.append(route)
                 else:
                     similar.append(route)
-    # Water or mountains can leave no third road that differs as much as we want.
-    while len(options) < ROUTE_COUNT:
-        usable = [route for route in similar if _is_worthwhile(route, options, MIN_SPARE_SHARE)]
-        if not usable:
-            break
-        options.append(max(usable, key=lambda route: _least_distinct_share(route, options)))
+    # Water or mountains can leave no third road as good as we would like.
+    for max_ratio, min_share in RELAXED_LIMITS:
+        for route in sorted(similar, key=lambda route: route.seconds):
+            if len(options) < ROUTE_COUNT and _is_worthwhile(route, options, max_ratio, min_share):
+                options.append(route)
     return sorted(options, key=lambda route: route.seconds)
 
 
 def _detour(
-    provider: MapsProvider, origin: Point, via: Point, destination: Point, departure: float
+    provider: MapsProvider,
+    origin: Point,
+    via: Point,
+    destination: Point,
+    departure: float,
+    load_lb: float,
 ) -> Route | None:
     """A route by way of a point, without any drive up a side road and back.
 
@@ -77,7 +83,7 @@ def _detour(
     """
     for _ in range(2):
         try:
-            route = provider.route_via(origin, via, destination, departure)
+            route = provider.route_via(origin, via, destination, departure, load_lb)
         except UpstreamError:
             return None
         if route is None:
@@ -129,16 +135,15 @@ def _side_detours(origin: Point, destination: Point) -> Iterator[Point]:
 
 
 def _is_worthwhile(
-    route: Route, options: list[Route], min_share: float = MIN_DISTINCT_SHARE
+    route: Route,
+    options: list[Route],
+    max_ratio: float = MAX_TIME_RATIO,
+    min_share: float = MIN_DISTINCT_SHARE,
 ) -> bool:
     fastest = min(option.seconds for option in options)
-    if route.seconds > fastest * MAX_TIME_RATIO:
+    if route.seconds > fastest * max_ratio:
         return False
-    return _least_distinct_share(route, options) >= min_share
-
-
-def _least_distinct_share(route: Route, options: list[Route]) -> float:
-    return min(distinct_share(route, option) for option in options)
+    return all(distinct_share(route, option) >= min_share for option in options)
 
 
 def distinct_share(route: Route, other: Route) -> float:

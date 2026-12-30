@@ -11,7 +11,7 @@ from trips.domain.route import Route, Step
 HOUR = 3600
 
 
-def test_decodes_googles_documented_polyline():
+def test_decodes_the_documented_polyline():
     assert decode_polyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@") == [
         (38.5, -120.2),
         (40.7, -120.95),
@@ -31,7 +31,7 @@ def test_eta_follows_each_steps_own_speed():
     # An hour at 60 mph, then an hour at 30 mph
     route = Route.for_truck(
         "",
-        encode_polyline([(40, -100), (40, -98)]),
+        encode_polyline([Point(40, -100), Point(40, -98)]),
         [
             Step(60, HOUR),
             Step(30, HOUR),

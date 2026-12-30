@@ -1,5 +1,4 @@
 import time
-import uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -56,7 +55,6 @@ def plan(client, **changes):
         "departure": None,
         "load_lb": 42_000,
         "interval_miles": 50,
-        "session": str(uuid.uuid4()),
     } | changes
     return client.post("/api/plan", body, format="json")
 
@@ -150,6 +148,8 @@ def test_departure_must_be_within_the_forecast(client, days, message):
         ({"departure": "tomorrow"}, "departure"),
         ({"departure": "2026-12-30T08:00Z"}, "departure"),
         ({"origin": ""}, "origin"),
+        ({"origin": "Denver"}, "origin"),
+        ({"origin": "91,0"}, "origin"),
         ({"destination": CHICAGO}, "destination"),
     ],
 )
@@ -185,7 +185,7 @@ def test_planning_is_rate_limited(client):
 
 def test_config_exposes_only_the_browser_key(client):
     response = client.get("/api/config")
-    assert response.json()["maps_key"] == "browser-key"
+    assert response.json()["map_style"].endswith("key=browser-key")
     assert "server-key" not in response.content.decode()
 
 

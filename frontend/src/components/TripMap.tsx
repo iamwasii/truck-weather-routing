@@ -1,8 +1,11 @@
 import { type Layer, type PickingInfo } from "@deck.gl/core";
-import type { GoogleMapsOverlay } from "@deck.gl/google-maps";
+import type { MapLibreOverlay } from "@deck.gl/maplibre";
 import { BitmapLayer, IconLayer, PathLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
-import { APIProvider, InfoWindow, Map as GoogleMap, useMap } from "@vis.gl/react-google-maps";
+import { setWorkerUrl } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useMemo, useState } from "react";
+import { AttributionControl, Map as BaseMap, Popup, useMap } from "react-map-gl/maplibre";
 import type { Checkpoint, Config, Plan, Route } from "../api";
 import { formatDuration, formatTime } from "../lib/format";
 import { decodePolyline, type LngLat, milesBetween, RouteLine } from "../lib/geometry";
@@ -10,7 +13,6 @@ import { HeatField, type HeatLayer } from "../lib/heatField";
 import { useEased } from "../lib/hooks";
 import { LEVEL_COLORS, type Rgb } from "../lib/risk";
 import { CheckpointPopup } from "./CheckpointPopup";
-import { MAP_STYLES } from "./mapStyles";
 import { useDeckOverlay } from "./deckOverlay";
 import { TRUCK_ICON } from "./truckIcon";
 import styles from "./TripMap.module.css";
@@ -26,32 +28,39 @@ interface Props {
   onFocus: (checkpoint: number | null) => void;
 }
 
+// The library looks for its worker next to itself, where the build does not put it.
+setWorkerUrl(workerUrl);
+
 const INK: Rgb = [27, 42, 53];
 const WHITE: Rgb = [255, 255, 255];
 const FONT = "Overpass Variable, sans-serif";
-const USA = { north: 49.5, south: 24.5, west: -125, east: -66.5 };
+const USA: [LngLat, LngLat] = [
+  [-125, 24.5],
+  [-66.5, 49.5],
+];
 const ARRIVAL_LABELS = 6;
 
 export default function TripMap({ config, plan, ...rest }: Props) {
   return (
-    <APIProvider apiKey={config.maps_key}>
-      <GoogleMap
-        className={styles.map}
-        mapId={config.map_id ?? undefined}
-        // Google ignores inline styles on maps that have a map ID.
-        styles={config.map_id ? undefined : MAP_STYLES}
-        defaultBounds={USA}
-        gestureHandling="greedy"
-        streetViewControl={false}
-        mapTypeControl={false}
-        fullscreenControl={false}
-        clickableIcons={false}
-      />
-      <Overlay plan={plan} {...rest} />
+    <div className={styles.map}>
+      <BaseMap
+        mapStyle={config.map_style}
+        initialViewState={{ bounds: USA }}
+        dragRotate={false}
+        pitchWithRotate={false}
+        touchPitch={false}
+        attributionControl={false}
+      >
+        <AttributionControl
+          compact
+          customAttribution={config.sample_routing ? "Open-Meteo" : "© TomTom, Open-Meteo"}
+        />
+        <Overlay plan={plan} {...rest} />
+      </BaseMap>
       {config.sample_routing && (
-        <p className={styles.notice}>Development mode: sample routing without a Google key</p>
+        <p className={styles.notice}>Development mode: sample car routes without a TomTom key</p>
       )}
-    </APIProvider>
+    </div>
   );
 }
 
@@ -84,8 +93,8 @@ function TripLayers({
   layer,
   onSelectRoute,
   onFocus,
-}: Omit<Props, "config" | "plan"> & { overlay: GoogleMapsOverlay; plan: Plan }) {
-  const map = useMap();
+}: Omit<Props, "config" | "plan"> & { overlay: MapLibreOverlay; plan: Plan }) {
+  const { current: map } = useMap();
   const fontReady = useFont();
   const easedHour = useEased(hour);
   const drawn = useMemo(() => drawRoutes(plan.routes), [plan]);
@@ -96,11 +105,17 @@ function TripLayers({
 
   useEffect(() => {
     if (!map) return;
-    const bounds = new google.maps.LatLngBounds();
-    for (const { line } of drawn) {
-      for (const [lng, lat] of line.points) bounds.extend({ lat, lng });
+    const points = drawn.flatMap(({ line }) => line.points);
+    let [west, south] = points[0]!;
+    let [east, north] = points[0]!;
+    for (const [lng, lat] of points) {
+      [west, east] = [Math.min(west, lng), Math.max(east, lng)];
+      [south, north] = [Math.min(south, lat), Math.max(north, lat)];
     }
-    map.fitBounds(bounds, { top: 40, right: 40, bottom: 210, left: 40 });
+    // Room for the arrival labels, which phones do not show.
+    const side = map.getContainer().clientWidth > 600 ? 100 : 40;
+    const padding = { top: 40, right: side, bottom: 210, left: side };
+    map.fitBounds([west, south, east, north], { padding, duration: 0 });
   }, [map, drawn]);
 
   const heat = useMemo(() => {
@@ -141,15 +156,17 @@ function TripLayers({
   const checkpoint = focused === null ? undefined : selected.route.checkpoints[focused];
   if (!checkpoint) return null;
   return (
-    <InfoWindow
-      position={{ lat: checkpoint.lat, lng: checkpoint.lng }}
-      pixelOffset={[0, -10]}
-      headerDisabled
-      disableAutoPan
-      shouldFocus={false}
+    <Popup
+      longitude={checkpoint.lng}
+      latitude={checkpoint.lat}
+      offset={12}
+      closeButton={false}
+      closeOnClick={false}
+      focusAfterOpen={false}
+      className={styles.popup}
     >
       <CheckpointPopup checkpoint={checkpoint} loadLb={plan.load_lb} />
-    </InfoWindow>
+    </Popup>
   );
 }
 

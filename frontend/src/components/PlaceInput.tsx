@@ -8,30 +8,31 @@ import formStyles from "./TripForm.module.css";
 interface Props {
   label: string;
   value: Place | null;
-  session: string;
   error?: string;
   onChange: (place: Place | null) => void;
 }
 
+const MIN_QUERY = 3; // Shorter ones match everything, and searches are limited
+
 const placeLabel = (place: Place) => [place.name, place.detail].filter(Boolean).join(", ");
 
 /** Text field with place suggestions, following the ARIA combobox pattern. */
-export function PlaceInput({ label, value, session, error, onChange }: Props) {
+export function PlaceInput({ label, value, error, onChange }: Props) {
   const id = useId();
   const [text, setText] = useState(value ? placeLabel(value) : "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
-  const query = useDebounced(text.trim(), 200);
+  const query = useDebounced(text.trim(), 250);
   const search = useQuery({
     queryKey: ["places", query],
-    queryFn: ({ signal }) => searchPlaces(query, session, signal),
-    enabled: open && !value && query.length >= 2,
+    queryFn: ({ signal }) => searchPlaces(query, signal),
+    enabled: open && !value && query.length >= MIN_QUERY,
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
   });
   const places = search.data ?? [];
-  const showList = open && !value && text.trim().length >= 2 && (search.isSuccess || search.isError);
+  const showList = open && !value && text.trim().length >= MIN_QUERY && (search.isSuccess || search.isError);
 
   function choose(place: Place) {
     setText(placeLabel(place));

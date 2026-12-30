@@ -1,25 +1,15 @@
 import type { Layer } from "@deck.gl/core";
-import { GoogleMapsOverlay } from "@deck.gl/google-maps";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import { BitmapLayer, IconLayer, PathLayer, ScatterplotLayer, TextLayer } from "@deck.gl/layers";
-import { useMap } from "@vis.gl/react-google-maps";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
+import { useControl } from "react-map-gl/maplibre";
 import { TRUCK_ICON } from "./truckIcon";
 
 /** A deck.gl overlay that lives as long as the map, with its shaders compiled early. */
-export function useDeckOverlay(): GoogleMapsOverlay {
-  const map = useMap();
-  const overlay = useMemo(() => new GoogleMapsOverlay({ interleaved: false }), []);
-
-  useEffect(() => {
-    if (!map) return;
-    overlay.setMap(map);
-    const stopWarmUp = warmUp(overlay);
-    return () => {
-      stopWarmUp();
-      overlay.setMap(null);
-    };
-  }, [map, overlay]);
-
+export function useDeckOverlay(): MapLibreOverlay {
+  // Its own canvas above the map: the slider then redraws only the overlay.
+  const overlay = useControl(() => new MapLibreOverlay({ interleaved: false }));
+  useEffect(() => warmUp(overlay), [overlay]);
   return overlay;
 }
 
@@ -39,7 +29,7 @@ const WARM_UP_LAYERS: (() => Layer)[] = [
  * which can block the page for a few hundred milliseconds. Doing it one type at
  * a time while the form is being filled in keeps the first plan from freezing.
  */
-function warmUp(overlay: GoogleMapsOverlay): () => void {
+function warmUp(overlay: MapLibreOverlay): () => void {
   let ready = 0;
   let timer = setTimeout(function next() {
     ready += 1;

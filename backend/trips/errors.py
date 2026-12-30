@@ -12,3 +12,8 @@ class TripError(Exception):
 
 class UpstreamError(Exception):
     """A routing, places or weather service failed or refused the request."""
+
+    def __init__(self, message: str, body: str = "", *, over_limit: bool = False):
+        super().__init__(message)
+        self.over_limit = over_limit
+        self.body = body  # The service's own answer, never shown to the user

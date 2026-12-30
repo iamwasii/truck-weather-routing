@@ -16,9 +16,9 @@ from .domain.geo import Point
 from .errors import TripError, UpstreamError
 from .planner import plan_trip
 from .providers.base import MapsProvider
-from .providers.google import GoogleMaps
 from .providers.open_data import OpenDataMaps
 from .providers.open_meteo import timezone_at
+from .providers.tomtom import TomTom
 from .serializers import PlacesRequest, PlanRequest, plan_to_json
 
 DAY = 24 * 3600
@@ -29,8 +29,8 @@ PAST_TOLERANCE_SECONDS = 15 * 60
 
 @cache
 def maps_provider() -> MapsProvider:
-    if settings.MAPS_PROVIDER == "google":
-        return GoogleMaps(settings.GOOGLE_MAPS_SERVER_KEY)
+    if settings.MAPS_PROVIDER == "tomtom":
+        return TomTom(settings.TOMTOM_API_KEY)
     return OpenDataMaps()
 
 
@@ -39,13 +39,12 @@ def health(request: HttpRequest) -> JsonResponse:
 
 
 class ConfigView(APIView):
-    """Public settings for the browser. The browser key is restricted by referrer."""
+    """Public settings for the browser. The style's address contains the map key."""
 
     def get(self, request: Request) -> Response:
         return Response(
             {
-                "maps_key": settings.GOOGLE_MAPS_BROWSER_KEY,
-                "map_id": settings.GOOGLE_MAPS_MAP_ID or None,
+                "map_style": settings.MAP_STYLE_URL,
                 "sample_routing": settings.MAPS_PROVIDER == "open",
             }
         )
@@ -57,8 +56,8 @@ class PlacesView(APIView):
     def get(self, request: Request) -> Response:
         params = PlacesRequest(data=request.query_params)
         params.is_valid(raise_exception=True)
-        query, session = params.validated_data["q"], str(params.validated_data["session"])
-        return Response([asdict(place) for place in maps_provider().suggest(query, session)])
+        places = maps_provider().suggest(params.validated_data["q"])
+        return Response([asdict(place) for place in places])
 
 
 class PlanView(APIView):
@@ -69,8 +68,8 @@ class PlanView(APIView):
         params.is_valid(raise_exception=True)
         trip = params.validated_data
 
-        origin = _locate("origin", trip["origin"], str(trip["session"]))
-        destination = _locate("destination", trip["destination"], str(trip["session"]))
+        origin = _point("origin", trip["origin"])
+        destination = _point("destination", trip["destination"])
         plan = plan_trip(
             maps_provider(),
             origin,
@@ -82,11 +81,14 @@ class PlanView(APIView):
         return Response(plan_to_json(plan))
 
 
-def _locate(field: str, place_id: str, session: str) -> Point:
+def _point(field: str, place_id: str) -> Point:
     try:
-        return maps_provider().locate(place_id, session)
-    except LookupError as error:
+        lat, lng = map(float, place_id.split(","))
+    except ValueError as error:
         raise TripError(field, "Pick a place from the list.") from error
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise TripError(field, "Pick a place from the list.")
+    return Point(lat, lng)
 
 
 def _departure(local: datetime | None, origin: Point) -> float:

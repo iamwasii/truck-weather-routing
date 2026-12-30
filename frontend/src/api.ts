@@ -81,12 +81,10 @@ export interface PlanRequest {
   departure: string | null;
   load_lb: number;
   interval_miles: number;
-  session: string;
 }
 
 export interface Config {
-  maps_key: string;
-  map_id: string | null;
+  map_style: string;
   sample_routing: boolean;
 }
 
@@ -126,8 +124,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const getConfig = () => request<Config>("config");
 
-export const searchPlaces = (query: string, session: string, signal: AbortSignal) =>
-  request<Place[]>(`places?${new URLSearchParams({ q: query, session })}`, { signal });
+export const searchPlaces = (query: string, signal: AbortSignal) =>
+  request<Place[]>(`places?${new URLSearchParams({ q: query })}`, { signal });
 
 export const planTrip = (body: PlanRequest) =>
   request<Plan>("plan", {

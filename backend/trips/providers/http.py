@@ -38,8 +38,10 @@ def request_json(service: str, method: str, url: str, **kwargs: Any) -> Any:
         if response.status_code not in RETRY_STATUSES or last_attempt:
             break
 
-    # The body explains the refusal. It never contains our key; the URL might.
+    # The body explains the refusal. It never contains our key; the URL does.
     logger.error("%s returned %s: %s", service, response.status_code, response.text[:500])
     if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
-        raise UpstreamError(f"The {service} is at its request limit. Try again in a minute.")
-    raise UpstreamError(f"The {service} couldn't answer this request.")
+        raise UpstreamError(
+            f"The {service} is at its request limit. Try again in a minute.", over_limit=True
+        )
+    raise UpstreamError(f"The {service} couldn't answer this request.", response.text)

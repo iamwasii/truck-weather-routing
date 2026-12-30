@@ -1,23 +1,8 @@
 from trips.domain.checkpoints import RiskSummary
 from trips.domain.forecast import CellForecast
-from trips.domain.geo import Point
+from trips.domain.geo import Point, encode_polyline
 from trips.domain.risk import RiskLevel
 from trips.domain.route import Route, Step
-
-
-def encode_polyline(points: list[tuple[float, float]]) -> str:
-    out, previous = [], (0, 0)
-    for lat, lng in points:
-        current = (round(lat * 1e5), round(lng * 1e5))
-        for new, old in zip(current, previous):
-            value = (new - old) << 1
-            value = ~value if value < 0 else value
-            while value >= 0x20:
-                out.append(chr((0x20 | (value & 0x1F)) + 63))
-                value >>= 5
-            out.append(chr(value + 63))
-        previous = current
-    return "".join(out)
 
 
 def make_route(
@@ -27,7 +12,9 @@ def make_route(
     name: str = "I-80",
 ) -> Route:
     path = path or [(40.0, -100.0), (40.0, -98.0)]
-    return Route.for_truck(name, encode_polyline(path), [Step(miles, miles / mph * 3600)])
+    return Route.for_truck(
+        name, encode_polyline([Point(*p) for p in path]), [Step(miles, miles / mph * 3600)]
+    )
 
 
 def make_forecast(start: int = 0, hours: int = 100, **series) -> CellForecast:
@@ -51,16 +38,12 @@ class FakeMaps:
     def __init__(self, native: list[Route], via=lambda point: None):
         self.native, self.via, self.via_calls = native, via, []
 
-    def suggest(self, query, session):
+    def suggest(self, query):
         return []
 
-    def locate(self, place_id, session):
-        lat, lng = place_id.split(",")
-        return Point(float(lat), float(lng))
-
-    def routes(self, origin, destination, departure):
+    def routes(self, origin, destination, departure, load_lb):
         return self.native
 
-    def route_via(self, origin, via, destination, departure):
+    def route_via(self, origin, via, destination, departure, load_lb):
         self.via_calls.append(via)
         return self.via(via)

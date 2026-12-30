@@ -35,7 +35,7 @@ describe("riskPosition", () => {
 });
 
 describe("route geometry", () => {
-  it("decodes Google's documented example", () => {
+  it("decodes the format's documented example", () => {
     expect(decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@")).toEqual([
       [-120.2, 38.5],
       [-120.95, 40.7],

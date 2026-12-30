@@ -41,12 +41,10 @@ class PlanRequest(serializers.Serializer):
         },
     )
     interval_miles = serializers.ChoiceField(choices=[10, 25, 50])
-    session = serializers.UUIDField()
 
 
 class PlacesRequest(serializers.Serializer):
-    q = serializers.CharField(min_length=2, max_length=200)
-    session = serializers.UUIDField()
+    q = serializers.CharField(min_length=3, max_length=200)
 
 
 def shown(value: float, digits: int) -> float:

@@ -11,17 +11,16 @@ Enter an origin, destination, departure time and load. The app:
 4. recommends a route and says what decided it;
 5. maps the routes, checkpoints and arrival times over a forecast heatmap with a 0–48 hour slider.
 
-**Stack:** Django, React and TypeScript, Google Maps (map, routes, places),
-Open-Meteo (weather), deck.gl (map layers).
+**Stack:** Django, React and TypeScript, TomTom (truck routes, places, map tiles),
+Open-Meteo (weather), MapLibre and deck.gl (map).
 
 ## Run it
 
-You need Python 3.14 and Node 26. No Google key is needed for development: with
-`MAPS_PROVIDER=open`, routes come from OSRM's public demo server, and Google
-shows its map with a "development purposes only" watermark.
+You need Python 3.14, Node 26 and a free [TomTom key](https://developer.tomtom.com)
+(no card needed).
 
 ```sh
-cp .env.example .env          # set DJANGO_DEBUG=true and MAPS_PROVIDER=open
+cp .env.example .env          # set DJANGO_DEBUG=true and TOMTOM_API_KEY
 
 python -m venv .venv
 . .venv/bin/activate          # Windows: .venv\Scripts\activate
@@ -33,13 +32,11 @@ npm install
 npm run dev                   # http://localhost:5173
 ```
 
-**With Google Maps**, create a Google Cloud project with billing enabled and two
-API keys, then set `MAPS_PROVIDER=google` and both keys in `.env`:
+**Without a key**, set `MAPS_PROVIDER=open`. Routes then come from OSRM's public
+demo server. They are car routes and ignore the load, so this is for development only.
 
-| Key | Allow these APIs | Restrict to |
-| --- | --- | --- |
-| `GOOGLE_MAPS_SERVER_KEY` | Routes API, Places API (New) | The server's IP address |
-| `GOOGLE_MAPS_BROWSER_KEY` | Maps JavaScript API | Your site's address |
+**In production**, also set `TOMTOM_MAP_KEY`. The browser needs a key to load the
+map and every visitor can read it, so it is kept apart from the routing key.
 
 **Tests:** `cd backend && pytest`, and `cd frontend && npm test`.
 
@@ -82,7 +79,7 @@ backend/trips/
     ranking.py         recommendation
     forecast.py        weather at a moment between two hourly rows
     corridor.py        weather grid along the routes
-  providers/         Google Maps, Open-Meteo, and the keyless development provider
+  providers/         TomTom, Open-Meteo, and the keyless development provider
   route_options.py   finding three different routes
   planner.py         puts it together
 frontend/src/
@@ -90,15 +87,19 @@ frontend/src/
   components/        interface
 ```
 
-**Three routes.** Google often returns fewer than three. The rest are found by
-routing through a city that makes a natural detour, or for short trips a point
-beside the direct line. A detour is kept only if it takes at most 1.5 times as
-long as the fastest route, at least 15% of it is on different roads, and it
-doesn't drive up a side road and back. Where water or mountains leave nothing that
-different, the most different route available is used, down to 4%.
+**Truck routes.** TomTom plans for a commercial truck at its full weight: the load
+plus 35,000 lb for a typical empty tractor and trailer. Roads and bridges it knows
+to be too weak are avoided.
 
-**Arrival times** follow each road segment's own speed, including traffic, with
-no segment faster than 65 mph because routing APIs return car times.
+**Three routes.** TomTom is asked for five. One is kept if it takes at most 1.5
+times as long as the fastest, at least 15% of it is on different roads, and it
+doesn't drive up a side road and back. If fewer than three pass, more are found by
+routing near a city that makes a natural detour, or for short trips a point beside
+the direct line. Where water or mountains leave nothing better, the limits relax to
+4% different roads, then to twice the time.
+
+**Arrival times** follow TomTom's timing along the route, including expected
+traffic, and never assume more than 65 mph.
 
 **Hourly rows.** Open-Meteo's rain and snow totals cover the hour *before* their
 timestamp, so an arrival at 2:20 uses the 3:00 row. Wind is a reading at the
@@ -119,8 +120,9 @@ frame and no requests.
 
 ## Limits
 
-- Routes don't check bridge heights, weight limits or truck bans. Google's truck
-  routing is open only to approved customers.
+- Truck routing uses weight only. The form doesn't ask for height, length or
+  hazardous cargo, so low bridges and similar limits still need checking.
 - Arrival times are driving time, without fuel or rest stops.
 - Departures can be up to 10 days ahead, and places must be in the US, Canada or Mexico.
-- Open-Meteo's free service is for non-commercial use.
+- Open-Meteo's free service is for non-commercial use. TomTom's free plan allows
+  2,500 place searches a month, so results are cached for a day.

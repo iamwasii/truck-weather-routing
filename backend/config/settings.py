@@ -21,17 +21,22 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
 SECRET_KEY = "development-only" if DEBUG else required("DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", *os.environ.get("ALLOWED_HOSTS", "").split()]
 
-# "google" needs both keys. "open" needs none, and is for development only.
-MAPS_PROVIDER = os.environ.get("MAPS_PROVIDER", "google")
-if MAPS_PROVIDER == "google":
-    GOOGLE_MAPS_SERVER_KEY = required("GOOGLE_MAPS_SERVER_KEY")
-    GOOGLE_MAPS_BROWSER_KEY = required("GOOGLE_MAPS_BROWSER_KEY")
+# "tomtom" needs a key. "open" needs none, and is for development only.
+MAPS_PROVIDER = os.environ.get("MAPS_PROVIDER", "tomtom")
+if MAPS_PROVIDER == "tomtom":
+    TOMTOM_API_KEY = required("TOMTOM_API_KEY")
+    # Visitors can read the map's key, so in production it must be a separate one.
+    TOMTOM_MAP_KEY = os.environ.get("TOMTOM_MAP_KEY", "").strip()
+    if not TOMTOM_MAP_KEY:
+        TOMTOM_MAP_KEY = TOMTOM_API_KEY if DEBUG else required("TOMTOM_MAP_KEY")
+    MAP_STYLE_URL = (
+        "https://api.tomtom.com/style/1/style/22.2.1-*"
+        f"?map=2/basic_street-light&key={TOMTOM_MAP_KEY}"
+    )
 elif MAPS_PROVIDER == "open" and DEBUG:
-    GOOGLE_MAPS_SERVER_KEY = ""
-    GOOGLE_MAPS_BROWSER_KEY = os.environ.get("GOOGLE_MAPS_BROWSER_KEY", "")
+    MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron"
 else:
-    raise ImproperlyConfigured('MAPS_PROVIDER must be "google" ("open" works only with DEBUG)')
-GOOGLE_MAPS_MAP_ID = os.environ.get("GOOGLE_MAPS_MAP_ID", "")
+    raise ImproperlyConfigured('MAPS_PROVIDER must be "tomtom" ("open" works only with DEBUG)')
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -64,7 +69,7 @@ if FRONTEND_DIR.is_dir():
     WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/"
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-# Google restricts the browser key by referrer, so the origin has to be sent.
+# The map key can be limited to our address, which only works if it is sent.
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 REST_FRAMEWORK = {

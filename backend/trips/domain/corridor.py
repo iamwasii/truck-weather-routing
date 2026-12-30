@@ -46,7 +46,7 @@ def lookup_stride(paths: list[list[Point]], max_cells: int) -> int:
 
 def corridor_width(routes: list[Route]) -> float:
     """Miles shown on each side of the routes: wider for longer trips."""
-    return min(40.0, max(15.0, min(route.miles for route in routes) * 0.07))
+    return min(60.0, max(15.0, min(route.miles for route in routes) * 0.07))
 
 
 def corridor_grid(routes: list[Route], width: float, max_cells: int) -> tuple[list[Point], float]:

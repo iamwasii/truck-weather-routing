@@ -14,3 +14,14 @@
   color: #fff;
   font-size: 0.8125rem;
 }
+
+/* A quiet, pale base map, so the weather and routes carry the colour. They are
+   drawn on a canvas of their own, which this leaves alone. */
+.map :global(.maplibregl-canvas) {
+  filter: saturate(0.35) brightness(1.04);
+}
+
+/* Moving onto the popup would count as leaving the checkpoint, and it would flicker. */
+.popup {
+  pointer-events: none;
+}

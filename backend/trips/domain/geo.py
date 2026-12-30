@@ -46,7 +46,7 @@ def distance_to_path(point: Point, path: list[Point]) -> float:
 
 
 def decode_polyline(encoded: str) -> list[Point]:
-    """Decode Google's encoded polyline format (precision 5)."""
+    """Decode the encoded polyline format (precision 5)."""
     points: list[Point] = []
     values = [0, 0]
     index = 0
@@ -63,3 +63,56 @@ def decode_polyline(encoded: str) -> list[Point]:
             values[axis] += ~(result >> 1) if result & 1 else result >> 1
         points.append(Point(values[0] / 1e5, values[1] / 1e5))
     return points
+
+
+def encode_polyline(points: list[Point]) -> str:
+    """The reverse of `decode_polyline`."""
+    out: list[str] = []
+    previous = (0, 0)
+    for point in points:
+        current = (round(point.lat * 1e5), round(point.lng * 1e5))
+        for new, old in zip(current, previous):
+            value = (new - old) << 1
+            value = ~value if value < 0 else value
+            while value >= 0x20:
+                out.append(chr((0x20 | (value & 0x1F)) + 63))
+                value >>= 5
+            out.append(chr(value + 63))
+        previous = current
+    return "".join(out)
+
+
+def simplify(path: list[Point], max_error_miles: float) -> list[Point]:
+    """Drop points that move the line by less than `max_error_miles`.
+
+    Douglas-Peucker on short pieces, which keeps the cost in step with the
+    length of the path. A cross-country route starts with some 40,000 points.
+    """
+    piece = 200
+    kept: list[Point] = []
+    for start in range(0, len(path) - 1, piece):
+        kept += _simplify_piece(path[start : start + piece + 1], max_error_miles)[:-1]
+    return [*kept, path[-1]]
+
+
+def _simplify_piece(path: list[Point], max_error: float) -> list[Point]:
+    shrink = math.cos(math.radians(path[0].lat))
+    xy = [(p.lng * shrink * MILES_PER_DEGREE_LAT, p.lat * MILES_PER_DEGREE_LAT) for p in path]
+    keep = {0, len(path) - 1}
+    pending = [(0, len(path) - 1)]
+    while pending:
+        first, last = pending.pop()
+        (ax, ay), (bx, by) = xy[first], xy[last]
+        dx, dy = bx - ax, by - ay
+        length_squared = dx * dx + dy * dy
+        worst, farthest = max_error, None
+        for i in range(first + 1, last):
+            px, py = xy[i][0] - ax, xy[i][1] - ay
+            t = min(1.0, max(0.0, (px * dx + py * dy) / length_squared)) if length_squared else 0
+            error = math.hypot(px - t * dx, py - t * dy)
+            if error > worst:
+                worst, farthest = error, i
+        if farthest is not None:
+            keep.add(farthest)
+            pending += [(first, farthest), (farthest, last)]
+    return [path[i] for i in sorted(keep)]

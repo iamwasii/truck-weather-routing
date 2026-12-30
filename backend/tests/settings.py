@@ -4,9 +4,9 @@ import os
 
 os.environ.update(
     DJANGO_DEBUG="true",
-    MAPS_PROVIDER="google",
-    GOOGLE_MAPS_SERVER_KEY="server-key",
-    GOOGLE_MAPS_BROWSER_KEY="browser-key",
+    MAPS_PROVIDER="tomtom",
+    TOMTOM_API_KEY="server-key",
+    TOMTOM_MAP_KEY="browser-key",
 )
 
 from config.settings import *  # noqa: F403

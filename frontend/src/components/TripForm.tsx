@@ -11,7 +11,6 @@ export interface Trip {
   departure: string | null;
   loadLb: number;
   intervalMiles: number;
-  session: string;
 }
 
 export const toRequest = (trip: Trip): PlanRequest => ({
@@ -20,7 +19,6 @@ export const toRequest = (trip: Trip): PlanRequest => ({
   departure: trip.departure,
   load_lb: trip.loadLb,
   interval_miles: trip.intervalMiles,
-  session: trip.session,
 });
 
 interface Props {
@@ -39,8 +37,6 @@ function tomorrowMorning(): string {
 }
 
 export function TripForm({ initial, busy, error, onSubmit }: Props) {
-  // One session per plan, so Google bills a search and its selection together.
-  const [session, setSession] = useState(() => crypto.randomUUID());
   const [origin, setOrigin] = useState<Place | null>(initial?.origin ?? null);
   const [destination, setDestination] = useState<Place | null>(initial?.destination ?? null);
   const [leaveNow, setLeaveNow] = useState(!initial?.departure);
@@ -68,9 +64,7 @@ export function TripForm({ initial, busy, error, onSubmit }: Props) {
       departure: leaveNow ? null : departure,
       loadLb,
       intervalMiles,
-      session,
     });
-    setSession(crypto.randomUUID());
   }
 
   return (
@@ -78,14 +72,12 @@ export function TripForm({ initial, busy, error, onSubmit }: Props) {
       <PlaceInput
         label="Origin"
         value={origin}
-        session={session}
         error={errors.origin}
         onChange={setOrigin}
       />
       <PlaceInput
         label="Destination"
         value={destination}
-        session={session}
         error={errors.destination}
         onChange={setDestination}
       />
@@ -168,6 +160,7 @@ export function TripForm({ initial, busy, error, onSubmit }: Props) {
       <button className={styles.submit} type="submit" disabled={busy}>
         {busy ? "Checking routes and weather…" : "Compare routes"}
       </button>
+      {busy && <p className={styles.hint}>A cross-country trip can take 20 seconds.</p>}
     </form>
   );
 }
