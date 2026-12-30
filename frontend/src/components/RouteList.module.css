@@ -1,0 +1,80 @@
+.legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.route {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin-inline: -12px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.route:hover {
+  background: #f6f8f9;
+}
+
+.route:has(:checked) {
+  background: var(--blue-soft);
+}
+
+.route:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding-top: 2px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.recommended {
+  margin-left: auto;
+  color: var(--blue);
+  font-weight: 650;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  color: var(--ink-soft);
+}
+
+.facts strong {
+  color: var(--ink);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.risk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  font-size: 0.875rem;
+}
+
+.average {
+  color: var(--ink-soft);
+}

@@ -1,0 +1,13 @@
+.roads {
+  display: flex;
+  gap: 4px;
+}
+
+.shield {
+  width: 32px;
+  height: 32px;
+}
+
+.plain {
+  font-weight: 650;
+}

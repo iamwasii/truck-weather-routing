@@ -1,0 +1,27 @@
+.popup {
+  min-width: 190px;
+  padding-bottom: 6px;
+  font: 400 0.875rem/1.45 "Overpass Variable", sans-serif;
+  color: var(--ink);
+}
+
+.time {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.mile,
+.popup dt {
+  color: var(--ink-soft);
+}
+
+.popup dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 12px;
+  margin: 6px 0 0;
+}
+
+.popup dd {
+  margin: 0;
+}

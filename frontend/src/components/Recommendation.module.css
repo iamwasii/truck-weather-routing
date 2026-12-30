@@ -1,0 +1,23 @@
+/* Set like a highway sign: white on a solid panel with an inset border. */
+.go,
+.stop {
+  padding: 14px 16px 12px;
+  border-radius: 10px;
+  color: #fff;
+  outline: 2px solid rgb(255 255 255 / 0.85);
+  outline-offset: -5px;
+}
+
+.go {
+  background: var(--blue);
+}
+
+.stop {
+  background: var(--risk-no_travel);
+}
+
+.headline {
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1.25;
+}

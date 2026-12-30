@@ -1,0 +1,36 @@
+.field {
+  position: relative;
+}
+
+.list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  padding: 4px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 24px rgb(27 42 53 / 0.18);
+}
+
+.option,
+.empty {
+  padding: 9px 10px 7px;
+  border-radius: 4px;
+}
+
+.option {
+  cursor: pointer;
+}
+
+.option span,
+.empty {
+  color: var(--ink-soft);
+}
+
+.option[aria-selected="true"] {
+  background: var(--blue-soft);
+}

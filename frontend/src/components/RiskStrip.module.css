@@ -1,0 +1,41 @@
+.strip {
+  position: relative;
+  display: block;
+  height: 14px;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+}
+
+/* Where the truck is at the hour on the forecast slider. */
+.truck {
+  position: absolute;
+  inset-block: -4px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--ink);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.axis {
+  position: relative;
+  height: 20px;
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.axis span:first-child {
+  transform: none;
+}

@@ -1,0 +1,32 @@
+{
+  "name": "weather-aware-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@deck.gl/core": "^10.0.0",
+    "@deck.gl/google-maps": "^10.0.0",
+    "@deck.gl/layers": "^10.0.0",
+    "@fontsource-variable/overpass": "^6.0.1",
+    "@tanstack/react-query": "^5.109.0",
+    "@vis.gl/react-google-maps": "^1.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/google.maps": "^3.67.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "oxlint": "^1.100.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

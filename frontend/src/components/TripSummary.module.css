@@ -1,0 +1,28 @@
+.summary {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.places {
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.details {
+  color: var(--ink-soft);
+}
+
+.edit {
+  flex: none;
+  min-height: 36px;
+  padding: 2px 12px 0;
+  background: none;
+  border: 1px solid #8b99a3;
+  border-radius: var(--radius);
+}
+
+.edit:hover {
+  background: var(--ground);
+}

@@ -1,0 +1,87 @@
+@import "@fontsource-variable/overpass/wght.css";
+
+:root {
+  --ink: #1b2a35;
+  --ink-soft: #52626d;
+  --line: #d3dbe0;
+  --ground: #edf1f3;
+  --surface: #fff;
+  --blue: #1d4f91;
+  --blue-dark: #163d70;
+  --blue-soft: #e5edf7;
+
+  /* Also defined in lib/risk.ts for the map. */
+  --risk-low: rgb(47 159 184);
+  --risk-moderate: rgb(242 193 46);
+  --risk-high: rgb(236 112 20);
+  --risk-severe: rgb(196 22 28);
+  --risk-no_travel: rgb(74 20 134);
+
+  --radius: 6px;
+
+  font: 400 0.9375rem/1.45 "Overpass Variable", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+fieldset,
+table,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
